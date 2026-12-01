@@ -13,6 +13,14 @@ import (
 
 var DB *gorm.DB
 
+// OwnModels 返回 code-pdm 自身拥有的业务模型（严禁在生产启动时迁移 User/Department/Repository/SysAuditLog 等平台共享表）。
+func OwnModels() []interface{} {
+	return []interface{}{
+		&DeviceType{},
+		&Device{},
+	}
+}
+
 // InitDB 初始化数据库与自动迁移
 func InitDB() {
 	var err error
@@ -25,12 +33,7 @@ func InitDB() {
 	}
 
 	log.Println("AutoMigrating database schema...")
-	err = DB.AutoMigrate(
-		&User{},
-		&DeviceType{},
-		&Device{},
-		&SysAuditLog{},
-	)
+	err = DB.AutoMigrate(OwnModels()...)
 	if err != nil {
 		log.Fatalf("failed to migrate database: %v", err)
 	}
@@ -40,6 +43,9 @@ func InitDB() {
 }
 
 func seedUsers() {
+	if !DB.Migrator().HasTable(&User{}) {
+		return
+	}
 	var count int64
 	DB.Model(&User{}).Count(&count)
 	if count == 0 {
