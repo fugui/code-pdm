@@ -3,10 +3,8 @@ FRONTEND_DIR    := frontend
 DIST_DIR        := $(FRONTEND_DIR)/dist
 NODE_MODULES    := $(FRONTEND_DIR)/node_modules
 
-VERSION         ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
-COMMIT          ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
-BUILDTIME       ?= $(shell date -u '+%Y-%m-%d %H:%M:%S')
-LDFLAGS         := -X 'main.Version=$(VERSION)' -X 'main.CommitID=$(COMMIT)' -X 'main.BuildTime=$(BUILDTIME)'
+include ../code-common/build-utils/version.mk
+LDFLAGS         := $(VERSION_LDFLAGS)
 
 COMMON_DIR      := ../code-common/frontend/src
 COMMON_SRCS     := $(shell find $(COMMON_DIR) -type f 2>/dev/null)
@@ -48,8 +46,15 @@ $(BINARY): $(BACKEND_SRCS) $(DIST_DIR)
 clean:
 	rm -rf $(DIST_DIR) $(BINARY)
 
-# 运行单元测试
+# 运行单元测试（支持在未构建 frontend/dist 前独立执行）
 test:
+	@clean_dist=0; \
+	if [ ! -d "$(DIST_DIR)" ]; then \
+		mkdir -p "$(DIST_DIR)" && touch "$(DIST_DIR)/.embed_placeholder"; \
+		clean_dist=1; \
+	fi; \
+	cleanup() { if [ "$$clean_dist" = "1" ]; then rm -rf "$(DIST_DIR)"; fi; }; \
+	trap cleanup EXIT; \
 	go test ./...
 
 # 快捷启动命令

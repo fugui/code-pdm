@@ -5,10 +5,12 @@ import (
 	"embed"
 	"flag"
 	"log"
+	"os"
 
 	commonAudit "code-common/backend/audit"
 	commonAuth "code-common/backend/auth"
 	commonServer "code-common/backend/server"
+	commonVersion "code-common/backend/version"
 	"code-pdm/config"
 	"code-pdm/handlers"
 	"code-pdm/models"
@@ -21,9 +23,15 @@ var frontendFS embed.FS
 
 func main() {
 	configPath := flag.String("config", "config.yaml", "Path to configuration file")
+	showVersion := flag.Bool("version", false, "显示版本信息并退出")
 	flag.Parse()
 
-	log.Printf("[PDM] Starting Product Data Management (PDM) Service...\n")
+	if *showVersion {
+		commonVersion.PrintCLI("PDM")
+		os.Exit(0)
+	}
+
+	commonVersion.LogStartup("PDM", "启动微前端业务子服务")
 
 	// 1. 加载配置
 	if err := config.LoadConfig(*configPath); err != nil {
